@@ -1,0 +1,38 @@
+# Entorno local. Arranque: make up
+# El frontend y Ollama se ejecutan fuera de Docker (en el Mac) para ahorrar RAM y usar la GPU.
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: agentic
+      POSTGRES_PASSWORD: agentic
+      POSTGRES_DB: agentic
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentic -d agentic"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./backend
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    environment:
+      DATABASE_URL: postgresql+asyncpg://agentic:agentic@db:5432/agentic
+      LOG_JSON: "false"
+    ports:
+      - "8000:8000"
+    volumes:
+      # Monta el código para que --reload recargue al guardar (sin reconstruir la imagen).
+      - ./backend/app:/app/app
+      - ./backend/migrations:/app/migrations
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
