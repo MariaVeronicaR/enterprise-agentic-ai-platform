@@ -1,6 +1,6 @@
 # Atajos de desarrollo. Uso: make <objetivo>   (make help para ver la lista)
 
-.PHONY: help up down logs migrate test test-unit lint fmt typecheck check dev-api dev-web
+.PHONY: help up down logs migrate test test-unit lint fmt typecheck check dev-api dev-web agent-manual
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -41,3 +41,6 @@ dev-api: ## API fuera de Docker (necesita backend/.env)
 
 dev-web: ## Frontend en modo desarrollo (http://localhost:5173)
 	cd frontend && npm run dev
+
+agent-manual: ## Bucle de agente a mano contra Ollama. Uso: make agent-manual Q="¿Cuánto es el 21 % de 1250?"
+	cd backend && LOG_JSON=false uv run python -m app.agents.manual_loop "$(Q)"
